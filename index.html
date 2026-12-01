@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Medicine Dispenser</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ====================== VIEW 1: ADMIN LOGIN ====================== -->
+  <section id="loginView" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="13" rx="2"></rect>
+            <path d="M12 8v13"></path><path d="M3 12h9"></path><path d="M8 4h8"></path>
+          </svg>
+        </span>
+        <div>
+          <h1>Smart Medicine Dispenser</h1>
+          <p class="brand-sub">Caregiver &amp; Admin Portal</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <div class="field">
+          <label for="loginUserId">Admin User ID</label>
+          <input id="loginUserId" type="text" autocomplete="username" placeholder="Enter User ID" required />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter Password" required />
+            <button id="togglePasswordBtn" class="pass-toggle-btn" type="button" aria-label="Show password">
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-options">
+          <label class="checkbox-label">
+            <input id="rememberMeCheck" type="checkbox" checked />
+            <span>Remember me on this device</span>
+          </label>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit">Login to Portal</button>
+      </form>
+
+      <div class="auth-footer-links">
+        <button id="resetAuthBtn" class="link-btn" type="button">Forgot password? Reset Admin Credentials</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================== VIEW 2: PATIENT DIRECTORY ====================== -->
+  <section id="patientSelectView" class="directory-screen" hidden>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="13" rx="2"></rect>
+            <path d="M12 8v13"></path><path d="M3 12h9"></path><path d="M8 4h8"></path>
+          </svg>
+        </span>
+        <div>
+          <h1>Patient &amp; Device Directory</h1>
+          <p class="brand-sub">Select a patient to open their dispenser database</p>
+        </div>
+      </div>
+
+      <div class="topbar-status">
+        <span class="badge badge-teal" id="dirAdminBadge">Admin: Caregiver</span>
+        <button id="dirLogoutBtn" class="btn btn-ghost btn-sm" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Registered Patients (<span id="patientCountLabel">0</span>)</h2>
+          <p class="section-sub" style="margin-top: 2px; margin-bottom: 0;">Each patient has an isolated medicine database and dedicated ESP32 device IP.</p>
+        </div>
+        <button id="openAddPatientBtn" class="btn btn-primary" type="button">+ Add New Patient</button>
+      </div>
+
+      <div id="patientGrid" class="patient-grid"></div>
+    </main>
+  </section>
+
+  <!-- ====================== ADD PATIENT MODAL ====================== -->
+  <div id="addPatientBackdrop" class="modal-backdrop" hidden>
+    <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="addPatientTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="addPatientTitle">Add New Patient &amp; Device</h2>
+          <p class="modal-sub">Create an isolated database linked to a specific ESP32 dispenser</p>
+        </div>
+        <button id="closeAddPatientBtn" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+
+      <form id="addPatientForm" class="modal-body">
+        <div class="field">
+          <label for="newPatientName">Patient Full Name *</label>
+          <input id="newPatientName" type="text" maxlength="40" placeholder="e.g. Ramesh Sharma" required />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="newPatientAge">Age *</label>
+            <input id="newPatientAge" type="number" min="1" max="120" placeholder="e.g. 68" required />
+          </div>
+          <div class="field">
+            <label for="newPatientGender">Gender</label>
+            <select id="newPatientGender" class="select-input">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="newPatientCondition">Medical Note / Condition</label>
+            <input id="newPatientCondition" type="text" maxlength="50" placeholder="e.g. Diabetes & BP" />
+          </div>
+          <div class="field">
+            <label for="newPatientContact">Emergency Contact</label>
+            <input id="newPatientContact" type="text" maxlength="20" placeholder="e.g. +91 9876543210" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="newPatientEspUrl">Assigned ESP32 Device URL *</label>
+          <input id="newPatientEspUrl" type="text" spellcheck="false" value="http://192.168.4.1" placeholder="e.g. http://192.168.4.2" required />
+        </div>
+
+        <div class="config-actions" style="justify-content: flex-end; margin-top: 6px;">
+          <button id="cancelAddPatientBtn" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Create Patient Database</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================== VIEW 3: PATIENT DASHBOARD ====================== -->
+  <div id="dashboardView" hidden>
+
+    <!-- TOP NAVIGATION -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="13" rx="2"></rect>
+            <path d="M12 8v13"></path><path d="M3 12h9"></path><path d="M8 4h8"></path>
+          </svg>
+        </span>
+        <div>
+          <h1>Smart Medicine Dispenser</h1>
+          <p class="brand-sub" id="activePatientBanner">Active Patient: --</p>
+        </div>
+      </div>
+
+      <div class="topbar-status">
+        <button id="switchPatientBtn" class="btn btn-secondary btn-sm" type="button" title="Switch to another patient">
+          ⇄ Switch Patient
+        </button>
+
+        <span id="connectionChip" class="conn-chip disconnected" title="Hardware connection status">
+          <span class="conn-dot"></span><span id="connectionText">Offline</span>
+        </span>
+
+        <div class="clock">
+          <span id="clockTime">--:--:--</span>
+          <span id="clockDate">--</span>
+        </div>
+
+        <button id="adminProfileBtn" class="profile-btn" type="button" aria-expanded="false" aria-controls="adminModal" title="Open Admin Settings">
+          <span id="profileAvatar" class="avatar" aria-hidden="true">CG</span>
+          <div class="profile-info">
+            <strong id="profileNameDisplay">Caregiver</strong>
+            <small id="profileRoleDisplay">Admin · Settings</small>
+          </div>
+          <svg class="chevron-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ADMIN SETTINGS MODAL -->
+    <div id="adminModalBackdrop" class="modal-backdrop" hidden>
+      <div id="adminModal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="adminModalTitle">Admin Settings &amp; Controls</h2>
+            <p class="modal-sub" id="adminModalPatientSub">Device &amp; security settings for current patient</p>
+          </div>
+          <button id="closeAdminModalBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close settings">Close</button>
+        </div>
+
+        <div class="modal-body">
+
+          <!-- 1. Caregiver / Admin Profile & Credentials -->
+          <section class="admin-section">
+            <h3>1. Admin Profile, Sound Alerts &amp; Password</h3>
+            <div class="field-row">
+              <div class="field">
+                <label for="adminNameInput">Caregiver Name</label>
+                <input id="adminNameInput" type="text" maxlength="30" placeholder="e.g. Caregiver" />
+              </div>
+              <div class="field">
+                <label for="adminRoleInput">Role / Title</label>
+                <input id="adminRoleInput" type="text" maxlength="30" placeholder="e.g. Admin" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="adminNewPassInput">Change Login Password (Optional)</label>
+              <input id="adminNewPassInput" type="password" maxlength="30" placeholder="Leave blank to keep current password" />
+            </div>
+            <div class="config-actions">
+              <button id="saveProfileBtn" class="btn btn-primary btn-sm" type="button">Update Admin Details</button>
+              <button id="toggleSoundBtn" class="btn btn-ghost btn-sm" type="button">Sound Alerts: ON</button>
+              <button id="dashLogoutBtn" class="btn btn-danger btn-sm" type="button">Logout</button>
+            </div>
+          </section>
+
+          <!-- 2. Admin Security PIN Lock -->
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h3>2. Configuration Lock (PIN Protection)</h3>
+              <span id="lockBadge" class="badge badge-green">Unlocked</span>
+            </div>
+            <p class="admin-help">Lock container editing and add/remove controls so settings cannot be changed accidentally. Default PIN: <strong>1234</strong></p>
+
+            <div id="lockControls">
+              <div class="field-row">
+                <div class="field">
+                  <label for="adminPinInput">Enter 4-Digit PIN</label>
+                  <input id="adminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="1234" />
+                </div>
+                <div class="field">
+                  <label for="newPinInput">Set New PIN (Optional)</label>
+                  <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" />
+                </div>
+              </div>
+              <div class="config-actions">
+                <button id="toggleLockBtn" class="btn btn-secondary btn-sm" type="button">Lock Configuration</button>
+                <button id="changePinBtn" class="btn btn-ghost btn-sm" type="button">Update PIN</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. ESP32 Connection & System Mode -->
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h3>3. Patient ESP32 Connection &amp; Data</h3>
+              <span id="modeChip" class="mode-chip">Demo Mode</span>
+            </div>
+            <p id="modeDescription" class="admin-help">
+              Currently running in Demo Mode with local sample data for this patient.
+            </p>
+
+            <div class="field">
+              <label for="baseUrlInput">Patient's ESP32 Base URL</label>
+              <div class="inline-input-group">
+                <input id="baseUrlInput" class="base-url-input" type="text" spellcheck="false" placeholder="http://192.168.4.1" />
+                <button id="connectBtn" class="btn btn-primary btn-sm" type="button">Connect</button>
+              </div>
+            </div>
+
+            <details class="endpoints-details">
+              <summary>View ESP32 REST API Endpoints</summary>
+              <ul class="endpoint-list">
+                <li><code>GET /api/status</code><span>ESP32 connection and sensor status</span></li>
+                <li><code>GET /api/medicines</code><span>Read all container configurations</span></li>
+                <li><code>POST /api/medicines</code><span>Save medicine configurations</span></li>
+                <li><code>GET /api/doses</code><span>Dose history and current statuses</span></li>
+                <li><code>POST /api/approve</code><span>Approve or reject a late dose</span></li>
+                <li><code>GET /api/alerts</code><span>Active alerts</span></li>
+              </ul>
+            </details>
+
+            <div class="config-actions" style="margin-top: 12px;">
+              <button id="resetDemoBtn" class="btn btn-danger btn-sm" type="button">Reset This Patient's Data</button>
+            </div>
+          </section>
+
+          <!-- 4. Demo Mode Workflow Simulator (For Viva / Testing) -->
+          <section class="admin-section" id="simulatorSection">
+            <div class="admin-section-head">
+              <h3>4. Hardware Workflow Simulator (Demo Mode)</h3>
+              <span class="badge badge-blue">Presentation Tool</span>
+            </div>
+            <p class="admin-help">
+              Test the complete ESP32 sensor &amp; dispensing workflow without physical hardware connected.
+            </p>
+            <div class="sim-grid">
+              <button class="btn btn-ghost btn-sm" type="button" data-sim="reminder">1. Trigger Reminder (Buzzer)</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-sim="ir_arrive">2. IR Patient Detected &rarr; Prepare</button>
+              <button class="btn btn-primary btn-sm" type="button" data-sim="box_collect">3. Box Collected (Limit Switch)</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-sim="late_req">4. Trigger Late Arrival Request</button>
+              <button class="btn btn-danger btn-sm" type="button" data-sim="missed">5. Simulate Missed Dose</button>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERVIEW DETAIL MODAL -->
+    <div id="overviewModalBackdrop" class="modal-backdrop" hidden>
+      <div id="overviewModal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="overviewModalTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="overviewModalTitle">Details</h2>
+            <p id="overviewModalSub" class="modal-sub">Summary breakdown</p>
+          </div>
+          <button id="closeOverviewModalBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close details">Close</button>
+        </div>
+        <div id="overviewModalBody" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD BODY -->
+    <main class="layout">
+
+      <!-- LIVE HARDWARE SENSOR STRIP -->
+      <section class="sensor-strip" aria-label="Hardware Sensors Status">
+        <div class="sensor-pill">
+          <span class="sensor-dot" id="irDot"></span>
+          <span class="sensor-name">IR Presence Sensor:</span>
+          <strong id="irStatusText">Idle</strong>
+        </div>
+        <div class="sensor-pill">
+          <span class="sensor-dot active-green" id="limitDot"></span>
+          <span class="sensor-name">Collection Box (Limit Switch):</span>
+          <strong id="limitStatusText">Box Placed</strong>
+        </div>
+        <div class="sensor-pill">
+          <span class="sensor-dot" id="buzzerDot"></span>
+          <span class="sensor-name">Reminder Buzzer:</span>
+          <strong id="buzzerStatusText">Off</strong>
+        </div>
+      </section>
+
+      <!-- OVERVIEW CARDS -->
+      <section class="section" aria-label="Overview">
+        <div class="section-head">
+          <h2 class="section-title">Overview</h2>
+          <span class="section-hint">Click any box to view details</span>
+        </div>
+        <div class="overview-grid">
+          <button class="stat-card stat-btn" type="button" data-overview="containers">
+            <span class="stat-icon icon-blue">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M12 8v13"></path><path d="M3 12h9"></path></svg>
+            </span>
+            <div class="stat-text">
+              <span class="stat-value" id="statContainers">4</span>
+              <span class="stat-label">Medicine containers</span>
+            </div>
+            <span class="stat-arrow" aria-hidden="true">›</span>
+          </button>
+
+          <button class="stat-card stat-btn" type="button" data-overview="upcoming">
+            <span class="stat-icon icon-teal">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg>
+            </span>
+            <div class="stat-text">
+              <span class="stat-value" id="statUpcoming">--</span>
+              <span class="stat-label">Upcoming dose</span>
+            </div>
+            <span class="stat-arrow" aria-hidden="true">›</span>
+          </button>
+
+          <button class="stat-card stat-btn" type="button" data-overview="collected">
+            <span class="stat-icon icon-green">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"></path></svg>
+            </span>
+            <div class="stat-text">
+              <span class="stat-value" id="statCollected">0</span>
+              <span class="stat-label">Doses collected</span>
+            </div>
+            <span class="stat-arrow" aria-hidden="true">›</span>
+          </button>
+
+          <button class="stat-card stat-btn" type="button" data-overview="missed">
+            <span class="stat-icon icon-red">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6"></path><path d="M9 9l6 6"></path></svg>
+            </span>
+            <div class="stat-text">
+              <span class="stat-value" id="statMissed">0</span>
+              <span class="stat-label">Missed doses</span>
+            </div>
+            <span class="stat-arrow" aria-hidden="true">›</span>
+          </button>
+
+          <button class="stat-card stat-btn" type="button" data-overview="lowstock">
+            <span class="stat-icon icon-amber">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 20h20L12 3z"></path><path d="M12 10v4"></path><path d="M12 17.5v.5"></path></svg>
+            </span>
+            <div class="stat-text">
+              <span class="stat-value" id="statLowStock">0</span>
+              <span class="stat-label">Low-stock medicines</span>
+            </div>
+            <span class="stat-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ALERTS + LATE APPROVAL -->
+      <section class="section" aria-label="Alerts">
+        <h2 class="section-title">Alerts &amp; Approvals</h2>
+        <div class="alerts-grid">
+          <div id="approvalList" class="approval-list" aria-label="Late dose approval requests"></div>
+          <div id="alertList" class="alert-list" aria-label="Active alerts"></div>
+        </div>
+      </section>
+
+      <!-- MEDICINE CARDS -->
+      <section class="section" aria-label="Medicine containers">
+        <div class="section-head">
+          <h2 class="section-title">Medicine Containers (<span id="containerCountLabel">4</span>)</h2>
+          <div class="container-controls">
+            <button id="removeContainerBtn" class="btn btn-danger btn-sm" type="button" title="Remove last container">- Remove Container</button>
+            <button id="addContainerBtn" class="btn btn-secondary btn-sm" type="button" title="Add new container">+ Add Container</button>
+          </div>
+        </div>
+        <div id="medicineCards" class="medicine-grid"></div>
+      </section>
+
+      <!-- CONFIGURATION -->
+      <section class="section" aria-label="Medicine configuration">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Container Configuration</h2>
+            <p class="section-sub" style="margin-top: 2px; margin-bottom: 0;">Set each container independently, then press Save. The configuration is sent to the ESP32.</p>
+          </div>
+          <span id="configLockNotice" class="lock-notice" hidden>Locked by Admin PIN</span>
+        </div>
+        <div id="configForms" class="config-grid"></div>
+      </section>
+
+      <!-- DOSE HISTORY -->
+      <section class="section" aria-label="Dose history">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Dose History</h2>
+            <p class="section-sub" style="margin-top: 2px; margin-bottom: 0;">"Box Collected" confirms the collection box was removed by the limit switch. It does not confirm that the medicine was swallowed.</p>
+          </div>
+          <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">Export Report (CSV)</button>
+        </div>
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Time</th><th>Medicine</th><th>Quantity</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span>Smart Medicine Reminder &amp; Automatic Dispenser · Caregiver Dashboard</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
