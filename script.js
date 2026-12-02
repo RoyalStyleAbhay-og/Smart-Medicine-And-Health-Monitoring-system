@@ -373,6 +373,11 @@ function deletePatient(patientId) {
 
 /* ====================== 5. API HELPER ====================== */
 
+function currentClientHM() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
 async function api(path, { method = 'GET', body = null } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
@@ -396,9 +401,12 @@ async function api(path, { method = 'GET', body = null } = {}) {
 }
 
 const espApi = {
-  getStatus:    () => api(ENDPOINTS.status),
+  getStatus:    () => api(`${ENDPOINTS.status}?t=${currentClientHM()}`),
   getMedicines: () => api(ENDPOINTS.medicines),
-  saveMedicines:(list) => api(ENDPOINTS.medicines, { method: 'POST', body: { medicines: list } }),
+  saveMedicines:(list) => api(ENDPOINTS.medicines, {
+    method: 'POST',
+    body: { medicines: list, clientTime: currentClientHM() },
+  }),
   getDoses:     () => api(ENDPOINTS.doses),
   sendApproval: (decision) => api(ENDPOINTS.approve, { method: 'POST', body: decision }),
   getAlerts:    () => api(ENDPOINTS.alerts),
@@ -586,8 +594,8 @@ function renderApprovals() {
 
 function renderMedicineCards() {
   const countLabel = document.getElementById('containerCountLabel');
-  const addBtn = document.getElementById('addContainerBtn');
-  const removeBtn = document.getElementById('removeContainerBtn');
+  const addBtn     = document.getElementById('addContainerBtn');
+  const removeBtn  = document.getElementById('removeContainerBtn');
 
   if (countLabel) countLabel.textContent = state.medicines.length;
   if (addBtn) addBtn.disabled = state.admin.locked || state.medicines.length >= MAX_CONTAINERS;
@@ -598,22 +606,22 @@ function renderMedicineCards() {
     const status = state.containerStatus[m.id] || STATUS.SCHEDULED;
     const pct = m.initialStock > 0 ? Math.min(100, Math.round((m.remainingStock / m.initialStock) * 100)) : 0;
     return `
-    <article class="med-card">
-      <div class="med-card-head">
-        <h3>${m.name ? escapeHtml(m.name) : '<em class="empty-note">Unconfigured</em>'}</h3>
-        <span class="container-tag">Container ${m.id}</span>
-      </div>
-      <div class="med-rows">
-        <div class="med-row"><span class="k">Quantity per dose</span><span class="v">${m.doseQty}</span></div>
-        <div class="med-row"><span class="k">Scheduled time</span><span class="v">${m.time || '--:--'}</span></div>
-        <div class="med-row"><span class="k">Frequency / day</span><span class="v">${m.freqPerDay}x</span></div>
-        <div class="med-row"><span class="k">Initial stock</span><span class="v">${m.initialStock}</span></div>
-        <div class="med-row"><span class="k">Remaining stock</span><span class="v">${m.remainingStock}</span></div>
-        <div class="med-row"><span class="k">Next dose</span><span class="v ${m.name && m.remainingStock > 0 ? '' : 'empty'}">${m.remainingStock > 0 && m.time ? m.time : 'None'}</span></div>
-        <div class="med-row"><span class="k">Dose status</span><span class="v">${badge(status)}</span></div>
-      </div>
-      <div class="stock-bar" title="${pct}% remaining"><div class="stock-fill ${stockClass(m.remainingStock, m.initialStock)}" style="width:${pct}%"></div></div>
-    </article>`;
+      <article class="med-card">
+        <div class="med-card-head">
+          <h3>${m.name ? escapeHtml(m.name) : '<em class="empty-note">Unconfigured</em>'}</h3>
+          <span class="container-tag">Container ${m.id}</span>
+        </div>
+        <div class="med-rows">
+          <div class="med-row"><span class="k">Quantity per dose</span><span class="v">${m.doseQty}</span></div>
+          <div class="med-row"><span class="k">Scheduled time</span><span class="v">${m.time || '--:--'}</span></div>
+          <div class="med-row"><span class="k">Frequency / day</span><span class="v">${m.freqPerDay}x</span></div>
+          <div class="med-row"><span class="k">Initial stock</span><span class="v">${m.initialStock}</span></div>
+          <div class="med-row"><span class="k">Remaining stock</span><span class="v">${m.remainingStock}</span></div>
+          <div class="med-row"><span class="k">Next dose</span><span class="v ${m.name && m.remainingStock > 0 ? '' : 'empty'}">${m.remainingStock > 0 && m.time ? m.time : 'None'}</span></div>
+          <div class="med-row"><span class="k">Dose status</span><span class="v">${badge(status)}</span></div>
+        </div>
+        <div class="stock-bar" title="${pct}% remaining"><div class="stock-fill ${stockClass(m.remainingStock, m.initialStock)}" style="width:${pct}%"></div></div>
+      </article>`;
   }).join('');
 }
 
@@ -627,7 +635,7 @@ function openOverviewModal(type) {
   if (type === 'containers') {
     titleEl.textContent = `Medicine Containers (${state.medicines.length})`;
     subEl.textContent   = 'Overview of all configured containers for this patient';
-    bodyEl.innerHTML = `<div class="detail-list">` + state.medicines.map((m) => {
+    bodyEl.innerHTML    = `<div class="detail-list">` + state.medicines.map((m) => {
       const stkCls = m.remainingStock <= 0 ? 'badge-red' : (m.initialStock > 0 && m.remainingStock / m.initialStock <= 0.25 ? 'badge-amber' : 'badge-teal');
       return `
         <div class="detail-item">
@@ -1436,9 +1444,9 @@ function init() {
   // Approval / reject buttons
   document.getElementById('approvalList').addEventListener('click', (e) => {
     const approveId = e.target.getAttribute('data-approve');
-    const rejectId = e.target.getAttribute('data-reject');
+    const rejectId  = e.target.getAttribute('data-reject');
     if (approveId) decideApproval(Number(approveId), 'approve');
-    if (rejectId) decideApproval(Number(rejectId), 'reject');
+    if (rejectId)  decideApproval(Number(rejectId), 'reject');
   });
 
   tickClock();
